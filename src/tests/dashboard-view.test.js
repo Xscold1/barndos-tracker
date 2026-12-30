@@ -1,9 +1,40 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { dashboardParamsAfter, dashboardViewFromParams } from '../features/dashboard/dashboardView.js'
+import { dashboardParamsAfter, dashboardReturnPath, dashboardViewFromParams, deadlineBreakdown } from '../features/dashboard/dashboardView.js'
 
 const cp = [{ role: 'cp_drafter', is_default: true }]
 const read = (query = '', roles = cp) => dashboardViewFromParams(new URLSearchParams(query), roles)
+
+test('chart drill-down selects a filter and its first page even when the stream is already open', () => {
+  const params = new URLSearchParams('scope=team&workstream=bp&bp_page=2&cp_page=3')
+  const drill = filter => dashboardParamsAfter(params, read(params), { type: 'drill', workstream: 'bp', filter })
+  const view = read(drill('unassigned'))
+  assert.equal(view.workstream, 'bp')
+  assert.equal(view.filter, 'unassigned')
+  assert.equal(view.page, 1)
+  assert.equal(view.pages.cp, 1)
+  assert.equal(read(drill('pending')).pages.cp, 3)
+  const mine = dashboardParamsAfter(drill('unassigned'), view, { type: 'scope', value: 'mine' })
+  assert.equal(read(mine).filter, 'pending')
+  assert.equal(read('scope=mine&filter=unassigned').filter, 'unassigned')
+})
+
+test('deadline slices cover every pending item once even if client review overlaps unassigned', () => {
+  const cards = [
+    { pending: 10, due_today: 3, overdue: 2, awaiting_client: 4, unassigned: 5 },
+    { pending: 5, due_today: 0, overdue: 1, awaiting_client: 1, unassigned: 3 },
+  ]
+  assert.deepEqual(deadlineBreakdown(cards), { pending: 15, today: 3, overdue: 3, awaiting: 5, other: 4 })
+})
+
+test('project detail can return only to local dashboard URLs with the original list state', () => {
+  const saved = '/dashboard?scope=team&workstream=bp&bp_page=2'
+  assert.equal(dashboardReturnPath(saved), saved)
+  assert.equal(dashboardReturnPath('/dashboard'), '/dashboard')
+  for (const invalid of ['//external.test/dashboard', '/dashboard/../login', '/projects', {}, null]) {
+    assert.equal(dashboardReturnPath(invalid), null)
+  }
+})
 
 test('dashboard opens collapsed All Team for PM/no role and the relevant My Work card for every drafter', () => {
   for (const roles of [[], [{ role: 'admin_pm' }]]) {

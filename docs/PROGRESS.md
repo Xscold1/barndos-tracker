@@ -1,3 +1,28 @@
+## Requested dashboard and workflow improvements — 2026-12-31
+
+Implemented locally, awaiting user verification. This request refines the existing screens through T14a. T15 and T16 remain unstarted.
+
+### Review and changes
+
+- Reviewed PROJECT_CONTEXT, MVP_REQUIREMENTS, DEVELOPMENT_TICKETS, prior progress and the current screens. Comparing workloads required switching cards, opening a project lost the selected workstream, and long detail panels separated owners from deadlines.
+- Kept the four drafting cards and one five-row list. Select a chart bar to open the matching workstream and filter. The second chart groups pending items by deadline or team assignment. Counts come from the full dashboard response. Client review stays separate from drafting urgency, and assignment is a separate breakdown to avoid double counting.
+- Added project search (Ctrl/Cmd+K on desktop), shortcuts to existing project filters, removable filters and clickable My Work totals. A project opened from a work list expands the relevant stream. Return links retain the original filters and page.
+- Simplified project details, workstream editing, mobile layouts and dark mode. A schedule requires an assignee. The editor keeps Save available while scrolling and brings conflicts into view. All existing permissions, Tennessee dates, revision rules and open PM decisions are unchanged.
+
+### Files changed
+
+- Shell and visuals — `eslint.config.js`, `src/index.css`, `src/app/{AppShell.jsx,navigation.js}`, `src/components/Brand.jsx`, `src/components/ui/{button,list-controls}.jsx` and `public/fonts/{inter-latin.woff2,inter-latin-ext.woff2,OFL.txt}`. ESLint skips the bundled Impeccable skill source. No dependency was added.
+- Screens — `src/pages/{DashboardPage,LoginPage,ProjectsPage,ProjectDetailPage,MyWorkPage}.jsx`.
+- Under `src/components/` — `dashboard/{DashboardCharts,DashboardSummaryCard,DashboardWorkList}.jsx`, `my-work/{MyWorkFilters,MyWorkList}.jsx`, `projects/{CompanyDateStatus,ProjectFilters,ProjectWorkflowSummary,ProjectsTable,StatusChip,WorkstreamPanel}.jsx` and `work-items/{AssigneeSelect,ClientReviewActions,DeadlineBadge,WorkItemDialog,WorkloadWarning,WorkstreamEditDialog}.jsx`.
+- Data and tests — `src/features/dashboard/{createDashboardService,dashboardView,useDashboardData}.js`, `src/features/my-work/useMyWorkData.js` and `src/tests/{dashboard-view,dashboard}.test.js`. This entry updates `docs/PROGRESS.md`.
+
+### Verification and remaining issues
+
+- Lint, production build and diff checks passed. The existing bundle-size warning remains. All 73 tests in the 13 application test files passed, including the new dashboard cases.
+- Full `npm test` reported 73 passing and two failures outside these changes. The CSV test imports the missing `scripts/migrate-project-list.mjs`. The seed test could not match a profile to an earlier Auth user in the local seed. Earlier progress reported the migrations missing. Migration files 001–014 are present locally, but no database state was verified.
+- Local Chrome checks with fictional records covered widths from 320 to 1440 px, light and dark themes, PM and drafter defaults, role redirects, chart totals and filters, pagination, detail return, keyboard search, mobile editing, a simulated queue conflict, late responses, empty results and refresh recovery. No live Supabase writes, migrations or deployments were performed.
+- To verify in development, run `npm run dev` and sign in with a test employee. Compare Overdue, select a bar, open a project and return to the same list. Check both pending breakdowns as a PM. As a drafter, switch scopes and open a My Work total. Test an assignment, a conflicting queue slot and a worknote on disposable development records, then confirm the activity history and Tennessee deadline labels. Live save and reload verification remains pending.
+
 ## Requested UI revisions — 2026-11-03
 
 Implemented; awaiting user verification. Only these revisions were made; T15 and T16 have not started.

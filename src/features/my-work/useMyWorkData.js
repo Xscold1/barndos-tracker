@@ -40,6 +40,8 @@ export function useMyWorkData(query) {
     }
   }, [queryKey, key])
 
+  // The summary is independent of list filters. Only rows need replacing during a search.
   return { ...(result.key === key ? result : { data: null, loading: true, error: null }),
+    summary: result.data?.summary, companyToday: result.data?.company_today,
     reload: () => setAttempt((value) => value + 1), refresh: () => refresh.current?.() }
 }

@@ -6,9 +6,9 @@ export default function ClientReviewActions({ stream, item, onSelect }) {
   if (!actions.length) return null
   return (
     <div className="mt-4 space-y-2" aria-label={`${stream.label} client review actions`}>
-      <p className="text-xs text-muted-foreground">{item.status === 'For Client Review'
-        ? 'Awaiting client response. A revision request returns only this workstream to drafting.'
-        : 'Client review and revisions affect only this workstream. Save the chosen status in the editor.'}</p>
+      {item.status === 'For Client Review' && (
+        <p className="text-xs text-muted-foreground">Awaiting client response. Request a revision to return this workstream to drafting.</p>
+      )}
       <div className="flex flex-wrap gap-2">{actions.map((action) => <Button key={action.status} variant="outline" onClick={() => onSelect(action.status)}>{action.label}</Button>)}</div>
     </div>
   )

@@ -41,7 +41,15 @@ export function useDashboardData({ scope, workstream, filter, page }) {
     }
   }, [queryKey, key])
 
-  // Never show another scope/card/page's late response while the new one loads.
-  return { ...(result.key === key ? result : { data: null, loading: true, error: null }),
-    reload: () => setAttempt((value) => value + 1), refresh: () => refresh.current?.() }
+  // Card totals cover the entire scope. Keep them steady while replacing only
+  // the list, without exposing rows from a previous query or scope.
+  const current = result.key === key ? result : { data: null, loading: true, error: null }
+  const snapshot = result.data?.scope === scope ? result.data : null
+  return {
+    ...current,
+    cards: snapshot?.cards,
+    companyToday: snapshot?.company_today,
+    reload: () => setAttempt((value) => value + 1),
+    refresh: () => refresh.current?.(),
+  }
 }
