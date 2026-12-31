@@ -1,29 +1,41 @@
-import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { formatUpdatedAt } from '@/features/projects/projectModel'
-import RevisionDialog from './RevisionDialog'
 
-export default function RevisionWorkflow({ stream, item, revisions, onSaved }) {
-  const [dialog, setDialog] = useState(null)
-  if (!['bp', 'kitchen', 'takeoffs'].includes(stream.type)) return null
+export default function RevisionWorkflow({ stream, item, revisions, impacts, onSelect }) {
+  if (!['bp','kitchen','takeoffs'].includes(stream.type)) return null
+  if (revisions.loading) return <p role="status">Loading revision history…</p>
+  if (revisions.error) return <Button variant="outline" onClick={revisions.reload}>Retry revision history</Button>
   const events = revisions.data?.events ?? []
-  const own = events.filter((event) => event.work_item_id === item.id)
-  const impacts = (revisions.data?.impacts ?? []).filter((impact) => impact.target_work_item_id === item.id)
-  const latestBp = events.find((event) => event.workstream_type === 'bp')?.id
+  const own = events.filter(event => event.work_item_id === item.id)
+  const open = impacts.filter(i => !i.resolved_by_revision_id && ['Needs Review','Changes Required'].includes(i.review_state))
   return (
-    <div className="mt-5 space-y-3 border-t pt-4" aria-label={`${stream.label} revisions`}>
-      <Button variant="outline" disabled={revisions.loading || Boolean(revisions.error)} onClick={() => setDialog({})}>Issue revision</Button>
-      <details><summary className="cursor-pointer text-sm font-medium">Issued revisions ({own.length})</summary>
-        {!own.length ? <p className="mt-2 text-xs text-muted-foreground">No issued revisions recorded.</p> : <ol className="mt-2 max-h-64 space-y-3 overflow-y-auto text-sm">{own.map((event) => <li key={event.id} className="break-words rounded-md border p-3"><p className="font-medium">{event.revision_label}{event.based_on_bp_revision_label && ` · based on BP ${event.based_on_bp_revision_label}`}</p><p className="mt-1 text-xs text-muted-foreground">{event.issued_by_name} · {formatUpdatedAt(event.issued_at)}</p>{event.notes && <p className="mt-2 whitespace-pre-wrap">{event.notes}</p>}</li>)}</ol>}
+    <section className="space-y-4 border-t pt-4" aria-label="Revisions">
+      {item.status !== 'Not Needed' && open.map(impact => (
+        <div key={impact.id} className="space-y-2 rounded-lg border p-3">
+          <p className="font-semibold wrap-anywhere">BP {impact.bp_revision_label} · {impact.review_state}</p>
+          <p className="wrap-anywhere whitespace-pre-wrap text-muted-foreground">{impact.notes}</p>
+          <Button variant="outline" onClick={() => onSelect({ impact })}>{impact.review_state === 'Needs Review' ? 'Review drawings' : 'Review decision'}</Button>
+        </div>
+      ))}
+      {item.status !== 'Not Needed' && <Button onClick={() => onSelect({})}>Record issued revision</Button>}
+      <details>
+        <summary className="cursor-pointer font-medium">Revision history ({own.length + impacts.length})</summary>
+        <ul className="mt-2 divide-y text-sm wrap-anywhere">
+          {own.map(event => <li key={event.id} className="py-3">
+            <strong>{event.revision_label}</strong>{event.based_on_bp_revision_label && ` · Based on BP ${event.based_on_bp_revision_label}`}
+            <p>{event.issued_by_name} · {formatUpdatedAt(event.issued_at)}</p>
+            <p className="whitespace-pre-wrap text-muted-foreground">{event.notes}</p>
+          </li>)}
+          {impacts.map(i => <li key={i.id} className="py-3">
+            <strong>BP {i.bp_revision_label} · {i.review_state}</strong>
+            {i.reviewed_at && <p>{i.reviewed_by_name} · {formatUpdatedAt(i.reviewed_at)}</p>}
+            <p className="whitespace-pre-wrap text-muted-foreground">{i.notes}</p>
+            {i.resolved_by_revision_id && <p className="font-medium text-primary">Addressed by {own.find(event => event.id === i.resolved_by_revision_id)?.revision_label} · {formatUpdatedAt(i.resolved_at)}</p>}
+            {!i.resolved_by_revision_id && !open.includes(i) && item.status !== 'Not Needed' && <Button variant="ghost" onClick={() => onSelect({ impact: i })}>Review decision</Button>}
+          </li>)}
+        </ul>
+        {!own.length && !impacts.length && <p>No revisions recorded yet.</p>}
       </details>
-      {impacts.length > 0 && <details open><summary className="cursor-pointer text-sm font-medium">BP impact reviews ({impacts.length})</summary><ul className="mt-2 max-h-80 space-y-3 overflow-y-auto text-sm">{impacts.map((impact) => <li key={impact.id} className="break-words rounded-md border p-3">
-        <p className="font-medium">BP {impact.bp_revision_label} · {impact.review_state}</p>
-        <p className="mt-1 text-xs text-muted-foreground">{impact.bp_revision_id === latestBp ? 'Current BP' : 'Historical BP review'}{!item.assignee_id && ' · Unassigned workstream'}</p>
-        {impact.reviewed_by_name && <p className="mt-1 text-xs text-muted-foreground">{impact.reviewed_by_name} · {formatUpdatedAt(impact.reviewed_at)}</p>}
-        {impact.notes && <p className="mt-2 whitespace-pre-wrap">{impact.notes}</p>}
-        <Button variant="outline" className="mt-2" onClick={() => setDialog({ impact })}>Review BP {impact.bp_revision_label}</Button>
-      </li>)}</ul></details>}
-      {dialog && <RevisionDialog stream={stream} item={item} events={events} impact={dialog.impact} onClose={() => setDialog(null)} onSaved={() => { setDialog(null); onSaved() }} />}
-    </div>
+    </section>
   )
 }

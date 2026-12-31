@@ -5,7 +5,7 @@ export default function WorkloadWarning({ warning, acknowledged, onAcknowledge }
   const panel = useRef(null)
   useEffect(() => { panel.current?.focus() }, [warning])
   return (
-    <div ref={panel} tabIndex={-1} role="region" aria-label="Same-day workload warning" className="space-y-3 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 focus:outline-2 focus:outline-ring">
+    <div ref={panel} tabIndex={-1} role="region" aria-label="Same-day workload warning" className="space-y-3 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 focus:outline-2 focus:outline-ring dark:border-amber-400/40 dark:bg-amber-400/10 dark:text-amber-100">
       <p className="font-semibold">Other work is due on {formatDeadline(warning.due_date)} (Tennessee CT)</p>
       <p>{warning.items[0].assignee_name} has {warning.items.length} other active drafting {warning.items.length === 1 ? 'assignment' : 'assignments'} that day. Review these and coordinate with your project manager.</p>
       <ul className="max-h-48 space-y-2 overflow-y-auto break-words">

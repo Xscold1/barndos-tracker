@@ -3,7 +3,7 @@ import { isCalendarDate } from '../deadlines/deadlineModel.js'
 import { projectSearchArgs } from './projectQuery.js'
 import { deriveProjectWorkflow } from './projectModel.js'
 
-const selection = `*, work_items(*,
+const selection = `*, work_items(*, followups,
   assignee:profiles!work_items_assignee_id_fkey(id,display_name),
   bp_reference:revision_history!work_items_bp_reference_event(revision_label),
   bp_reviewed:revision_history!work_items_bp_reviewed_event(revision_label)
@@ -25,6 +25,7 @@ export function normalizeProject(project) {
 
 export function projectError(error, writing = false) {
   const messages = {
+    P0001: 'The schedule changed. Close and reopen Restore to review it.',
     '23505': 'That project number is already in use. Choose a different number.',
     '40001': 'This project changed since you opened it. Cancel and reload the project before saving again.',
     '42501': 'Your employee access could not be confirmed. Sign in again or contact your project manager.',
@@ -98,9 +99,17 @@ export function createProjectService(client) {
     async getProject(id, { signal } = {}) {
       if (!uuidPattern.test(id)) return null
       try {
-        let query = requireClient().from('projects').select(selection).eq('id', id)
-        if (signal) query = query.abortSignal(signal)
-        const { data, error } = await query.maybeSingle()
+        function read(columns) {
+          const query = requireClient().from('projects').select(columns).eq('id', id)
+          return (signal ? query.abortSignal(signal) : query).maybeSingle()
+        }
+        const { data, error } = await read(selection)
+        // Keep existing projects readable during a staged database upgrade.
+        if (error?.code === '42703' && error.message?.includes('followups')) {
+          const legacy = await read(selection.replace(' followups,', ''))
+          if (legacy.error) throw legacy.error
+          return legacy.data ? { ...normalizeProject(legacy.data), needsWorkflowUpgrade: true } : null
+        }
         if (error) throw error
         return data ? normalizeProject(data) : null
       } catch (error) { throw projectError(error) }
@@ -115,8 +124,14 @@ export function createProjectService(client) {
       const fields = projectFields(values)
       return mutate('update_project', { ...versionArgs(id, version), p_project_no: fields.project_no, p_client_name: fields.client_name, p_notes: fields.notes })
     },
-    setArchived(id, version, archived) {
+    async restoreWorkload(id) {
+      const { data, error } = await requireClient().rpc('restore_workload', { p_project_id: id })
+      if (error || !Array.isArray(data)) throw new Error('Unable to check schedules. Reopen Restore to try again.')
+      return data
+    },
+    setArchived(id, version, archived, reviewed = null) {
       if (typeof archived !== 'boolean') throw new Error('Choose whether to archive or restore the project.')
+      if (!archived && reviewed) return mutate('change_project_archive', { ...versionArgs(id, version), p_archived: false, p_reviewed: reviewed })
       return mutate('set_project_archived', { ...versionArgs(id, version), p_archived: archived })
     },
   }

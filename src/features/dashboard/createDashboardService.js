@@ -17,6 +17,7 @@ function validResponse(data, args) {
   if (!isCalendarDate(data?.company_today) || data.scope !== args.p_scope || !Array.isArray(data.cards) || data.cards.length !== 4) return false
   if (!DASHBOARD_WORKSTREAMS.every((type) => data.cards.filter((card) => card.workstream_type === type).length === 1)) return false
   if (!data.cards.every((card) => ['pending', 'due_today', 'overdue', 'awaiting_client', 'unassigned'].every((key) => isCount(card[key]) && card[key] <= card.pending))) return false
+  if (data.cards.some((card) => card.overdue + card.due_today + card.awaiting_client > card.pending)) return false
   const list = data.list
   if (args.p_workstream === null) return list === null
   if (list?.workstream_type !== args.p_workstream || list.filter !== args.p_filter || !isCount(list.total) || list.page_size !== 5) return false

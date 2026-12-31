@@ -2,22 +2,26 @@ import { cn } from '@/lib/utils'
 
 export default function ProjectWorkflowSummary({ workflow, compact = false }) {
   if (!workflow) return null
-  const label = !workflow.workstreams_complete ? 'Workstreams incomplete'
-    : workflow.all_required_done ? 'All required work done'
-      : workflow.scope_unknown_count && !workflow.required_open_count ? 'Scope to confirm'
-        : !workflow.required_count && !workflow.scope_unknown_count ? 'No required work' : 'Required work open'
+  const { required_count: required, required_done_count: done, awaiting_client_count: waiting } = workflow
+  const progress = `${done} of ${required} required ${compact ? '' : 'workstreams '}done`
+  let label = progress
+  if (!workflow.workstreams_complete) label = 'Workstreams incomplete'
+  else if (workflow.all_required_done) label = 'All required work done'
+  else if (workflow.scope_unknown_count && !workflow.required_open_count) label = 'Scope to confirm'
+  else if (!required) label = 'No required work'
+
   return (
-    <div aria-label="Project workflow" data-all-required-done={workflow.all_required_done} className={compact ? 'mt-2' : 'mt-4 rounded-lg border bg-card p-4'}>
-      <div className="flex flex-wrap gap-2">
-        <span className={cn('inline-flex rounded-full px-2 py-1 text-xs font-medium', workflow.all_required_done ? 'bg-emerald-50 text-emerald-800' : 'bg-slate-100 text-slate-700')}>{label}</span>
-        {workflow.awaiting_client_count > 0 && <span className="inline-flex rounded-full bg-amber-50 px-2 py-1 text-xs font-medium text-amber-800">Awaiting client · {workflow.awaiting_client_count}</span>}
-      </div>
-      {!compact && <>
-        <p className="mt-2 text-sm text-muted-foreground">{workflow.required_done_count} of {workflow.required_count} required workstreams done. Client review remains unfinished and is excluded from drafter due/overdue indicators.</p>
-        {workflow.scope_unknown_count > 0 && <p className="mt-2 text-xs text-muted-foreground">Quotation scope is unconfirmed. Confirm whether it is required before claiming all required work is done.</p>}
-        {!workflow.workstreams_complete && <p className="mt-2 text-xs text-muted-foreground">All five workstreams must be initialized before completion can be confirmed.</p>}
-        {!workflow.required_count && !workflow.scope_unknown_count && <p className="mt-2 text-xs text-muted-foreground">No work is currently marked required; this is not a finished-project confirmation.</p>}
-      </>}
+    <div aria-label="Project workflow" data-all-required-done={workflow.all_required_done}
+      className={cn('flex flex-wrap items-center text-muted-foreground', compact ? 'mt-1 gap-x-2 text-xs' : 'mt-4 gap-x-4 gap-y-2 text-sm')}>
+      {!compact && required > 0 && (
+        <progress className="h-2 w-28 overflow-hidden rounded-full accent-primary [&::-webkit-progress-bar]:bg-border [&::-webkit-progress-value]:bg-primary"
+          value={done} max={required} aria-label="Required workstreams done" />
+      )}
+      <span className={cn(workflow.all_required_done && 'font-medium text-primary')}>{label}</span>
+      {workflow.review_count > 0 && <span className="font-medium text-amber-800 dark:text-amber-300">BP reviews pending · {workflow.review_count}</span>}
+      {workflow.change_count > 0 && <span className="font-medium text-rose-700 dark:text-rose-300">Changes required · {workflow.change_count}</span>}
+      {waiting > 0 && <span className="font-medium text-amber-800 dark:text-amber-300">{waiting} awaiting client</span>}
+      {!compact && workflow.scope_unknown_count > 0 && <span>Confirm whether Quotation is required.</span>}
     </div>
   )
 }

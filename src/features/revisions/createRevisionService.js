@@ -43,7 +43,9 @@ export function createRevisionService(client) {
       const label = (values.revision_label ?? '').trim()
       if (!label || label.length > 40) throw new Error('Enter an issued revision label of 1–40 characters.')
       if (values.confirm_issued !== true) throw new Error('Confirm this deliverable has been issued before recording it.')
-      return mutate('issue_work_item_revision', {
+      const resolutions = values.resolutions ?? []
+      return mutate(resolutions.length ? 'issue_and_resolve' : 'issue_work_item_revision', {
+        ...(resolutions.length && { p_resolutions: resolutions.map(impact => ({ id: impact.id, version: impact.row_version })) }),
         p_work_item_id: item.id, p_expected_row_version: item.row_version, p_revision_label: label,
         p_based_on_bp_revision_id: values.based_on_bp_revision_id || null, p_notes: note(values.notes),
       })

@@ -74,6 +74,7 @@ test('missing or malformed responses fail instead of displaying invented zero to
   const good = response({ workstream: 'cp' })
   for (const data of [null, {}, { ...good, company_today: '2026-02-29' }, { ...good, cards: [] },
     { ...good, cards: good.cards.map((card) => ({ ...card, pending: -1 })) },
+    { ...good, cards: good.cards.map((card) => ({ ...card, overdue: card.pending })) },
     { ...good, list: { ...good.list, total: '12' } }, { ...good, list: { ...good.list, items: [] } },
     { ...good, list: { ...good.list, page_size: 50 } }]) {
     await assert.rejects(createDashboardService(fakeClient({ data })).getDashboard({ workstream: 'cp' }), /could not be loaded/)

@@ -1,3 +1,55 @@
+## Workstream visibility on Project Details — 2026-12-31
+
+Implemented locally in `src/pages/ProjectDetailPage.jsx`, awaiting user verification. The Workstreams heading toggles all five rows. Anyone with `admin_pm` starts collapsed. Other roles start expanded. The choice survives in-page data refreshes and resets when opening another project or refreshing the browser. The project summary and activity stay visible. Editing rights are unchanged.
+
+Lint, build, diff checks and 11 focused tests passed. The existing bundle-size warning remains. Headless Chrome with fictional data verified both role defaults, Show/Hide, project reload, activity visibility and a 320 px mobile layout.
+
+## Approved workstream redesign and migration 015 — 2026-12-31
+
+Implemented locally. Awaiting employee walkthrough and database rollout. No hosted database operations or deployment. T15 and T16 are separate tickets.
+
+Lint and production build passed with the existing bundle-size warning. Full JavaScript suite reported 78 passed including five new cases. Two existing failures remain in CSV migration and seed verification. The migration generator imported by the CSV test is absent and the local fictional seed differs from the expected account fixture.
+
+- Project Details now uses stable workstream rows and focused side panels for progress, scheduling, scope, remarks, worknotes, issue history and BP decisions. Client handoffs record external delivery. Planning labels allow early starts. The Dashboard layout and pending definition are unchanged.
+- The Projects list and detail summary surface pending reviews and corrections across BP versions. Required follow-ups block closeout without changing a drawing's status. Excluded work skips BP checks until reactivated. Issued corrections link explicitly to versioned decisions. Archive releases capacity and restore rechecks conflicts and warnings. Project edit versions are independent of workstream activity.
+- Changed Project Details, project and work-item components, project and revision services, workflow models, navigation, test coverage and documentation. The ignore file makes only the new migration, regression script and optional permissions script visible from the previously ignored Supabase directory.
+- PostgreSQL 18 with fictional seed and local Auth stubs passed all 13 SQL validation suites on fresh and upgrade paths. Separate concurrent scheduling and persistence checks passed. The new workflow regression passed again after revoking direct employee table writes. The temporary cluster was removed.
+- Headless Chrome with fictional data covered 320, 375, 768, 1024 and 1440 px. Checked updating progress, scheduling priority, client response, worknote and BP review entry points, and overflow. This was separate from database testing. Hosted PostgREST, real login and live persistence remain unverified.
+- See [README](../README.md) for migration order and permissions cutover. Verify with a disposable project by recording client feedback, issuing a BP, resolving only one of two follow-ups, and restoring an archived job after another employee has taken its reserved position. Confirm project remarks can save after an unrelated workstream edit.
+
+## Project workflow and database review — 2026-12-31
+
+Reviewed the [workflow and database proposal](WORKFLOW_DATABASE_REVIEW.md) against the project brief, migrations 001–014 and client services. Reproduced five workflow cases in disposable PostgreSQL 18 using fictional data. All 12 SQL validation suites and 53 focused JavaScript tests passed. The temporary cluster was removed. No hosted access, app changes or schema changes to the project. Recommendations await PM review. Ticket status is unchanged.
+
+## Project Details workstream UX plan — 2026-12-31
+
+Planning only, awaiting review. [Workstream UX plan](WORKSTREAM_UX_PLAN.md) gives scheduling and progress updates equal prominence and records client handoffs after drawings are sent elsewhere. Reviewed the current controls, workflow rules and service validation. The proposed walkthrough has not been run. No application, dashboard, database or ticket status changes.
+
+## Requested dashboard and workflow improvements — 2026-12-31
+
+Implemented locally, awaiting user verification. This request refines the existing screens through T14a. T15 and T16 remain unstarted.
+
+### Review and changes
+
+- Reviewed PROJECT_CONTEXT, MVP_REQUIREMENTS, DEVELOPMENT_TICKETS, prior progress and the current screens. Comparing workloads required switching cards, opening a project lost the selected workstream, and long detail panels separated owners from deadlines.
+- Kept the four drafting cards and one five-row list. Select a chart bar to open the matching workstream and filter. The second chart groups pending items by deadline or team assignment. Counts come from the full dashboard response. Client review stays separate from drafting urgency, and assignment is a separate breakdown to avoid double counting.
+- Added project search (Ctrl/Cmd+K on desktop), shortcuts to existing project filters, removable filters and clickable My Work totals. A project opened from a work list expands the relevant stream. Return links retain the original filters and page.
+- Simplified project details, workstream editing, mobile layouts and dark mode. A schedule requires an assignee. The editor keeps Save available while scrolling and brings conflicts into view. All existing permissions, Tennessee dates, revision rules and open PM decisions are unchanged.
+
+### Files changed
+
+- Shell and visuals — `eslint.config.js`, `src/index.css`, `src/app/{AppShell.jsx,navigation.js}`, `src/components/Brand.jsx`, `src/components/ui/{button,list-controls}.jsx` and `public/fonts/{inter-latin.woff2,inter-latin-ext.woff2,OFL.txt}`. ESLint skips the bundled Impeccable skill source. No dependency was added.
+- Screens — `src/pages/{DashboardPage,LoginPage,ProjectsPage,ProjectDetailPage,MyWorkPage}.jsx`.
+- Under `src/components/` — `dashboard/{DashboardCharts,DashboardSummaryCard,DashboardWorkList}.jsx`, `my-work/{MyWorkFilters,MyWorkList}.jsx`, `projects/{CompanyDateStatus,ProjectFilters,ProjectWorkflowSummary,ProjectsTable,StatusChip,WorkstreamPanel}.jsx` and `work-items/{AssigneeSelect,ClientReviewActions,DeadlineBadge,WorkItemDialog,WorkloadWarning,WorkstreamEditDialog}.jsx`.
+- Data and tests — `src/features/dashboard/{createDashboardService,dashboardView,useDashboardData}.js`, `src/features/my-work/useMyWorkData.js` and `src/tests/{dashboard-view,dashboard}.test.js`. This entry updates `docs/PROGRESS.md`.
+
+### Verification and remaining issues
+
+- Lint, production build and diff checks passed. The existing bundle-size warning remains. All 73 tests in the 13 application test files passed, including the new dashboard cases.
+- Full `npm test` reported 73 passing and two failures outside these changes. The CSV test imports the missing `scripts/migrate-project-list.mjs`. The seed test could not match a profile to an earlier Auth user in the local seed. Earlier progress reported the migrations missing. Migration files 001–014 are present locally, but no database state was verified.
+- Local Chrome checks with fictional records covered widths from 320 to 1440 px, light and dark themes, PM and drafter defaults, role redirects, chart totals and filters, pagination, detail return, keyboard search, mobile editing, a simulated queue conflict, late responses, empty results and refresh recovery. No live Supabase writes, migrations or deployments were performed.
+- To verify in development, run `npm run dev` and sign in with a test employee. Compare Overdue, select a bar, open a project and return to the same list. Check both pending breakdowns as a PM. As a drafter, switch scopes and open a My Work total. Test an assignment, a conflicting queue slot and a worknote on disposable development records, then confirm the activity history and Tennessee deadline labels. Live save and reload verification remains pending.
+
 ## Requested UI revisions — 2026-11-03
 
 Implemented; awaiting user verification. Only these revisions were made; T15 and T16 have not started.

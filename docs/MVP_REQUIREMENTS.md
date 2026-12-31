@@ -1,5 +1,12 @@
 # Barndos Project Tracker — MVP Requirements & Acceptance Criteria
 
+### Approved workflow refinements · 31 December 2026
+
+- A project with all required drawings marked Done still has outstanding work if a required BP review or correction remains open. Preserve the drawing statuses. Track which issued revision addresses each explicitly selected correction.
+- Exclude Not Needed streams from review prompts. Returning a stream to scope restores applicable BP checks. A newer BP never silently clears an earlier open request.
+- Archive releases reservations without deleting the schedule. Restore requires a fresh workload check, rejects position collisions and permits acknowledgement of other same-day work.
+- Separate progress and schedule tasks. Preserve unrelated fields, independent employee editing rights and stale-write protection. Editing a workstream must leave an unrelated project remarks form valid.
+
 **Version:** 1.0 · **Updated:** 2026-11-02 · **Status:** Implementation specification for prototype
 
 Related docs: [Project Context](./PROJECT_CONTEXT.md) · [Development Tickets](./DEVELOPMENT_TICKETS.md)
