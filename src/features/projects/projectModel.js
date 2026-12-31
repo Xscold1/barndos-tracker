@@ -16,19 +16,37 @@ export const STATUSES = [
 export const WORKFLOW_FILTERS = [
   { value: 'awaiting_client', label: 'Awaiting client response' },
   { value: 'required_open', label: 'Required work open' },
-  { value: 'all_required_done', label: 'All required work done' },
+  { value: 'all_required_done', label: 'Ready to close' },
   { value: 'scope_unconfirmed', label: 'Scope unconfirmed' },
 ]
+
+export function followups(item) {
+  if (item.status === 'Not Needed') return { reviews: 0, changes: 0 }
+  return item.followups ?? {
+    reviews: Number(item.bp_review_state === 'Needs Review'),
+    changes: Number(item.bp_review_state === 'Changes Required'),
+  }
+}
+
+export function planningLabel(item, conceptApproved) {
+  if (!['bp', 'kitchen', 'takeoffs'].includes(item.workstream_type) ||
+      item.status !== 'Waiting' || item.assignee_id || item.due_date) return null
+  return conceptApproved ? 'Ready to schedule' : 'Planned'
+}
 
 export function deriveProjectWorkflow(workItems = []) {
   const required = workItems.filter((item) => item.required === true && item.status !== 'Not Needed')
   const done = required.filter((item) => item.status === 'Done').length
   const unknown = workItems.filter((item) => item.required !== true && item.required !== false && item.status !== 'Not Needed').length
+  const counts = workItems.map(followups)
+  const requiredBlocked = required.some(item => followups(item).changes || followups(item).reviews)
   const completeSet = workItems.length === WORKSTREAMS.length && WORKSTREAMS.every(({ type }) => workItems.filter((item) => item.workstream_type === type).length === 1)
   return {
     required_count: required.length, required_done_count: done, required_open_count: required.length - done,
     scope_unknown_count: unknown, workstreams_complete: completeSet,
-    all_required_done: completeSet && unknown === 0 && required.length > 0 && done === required.length,
+    review_count: counts.reduce((sum, row) => sum + row.reviews, 0),
+    change_count: counts.reduce((sum, row) => sum + row.changes, 0),
+    all_required_done: !requiredBlocked && completeSet && unknown === 0 && required.length > 0 && done === required.length,
     awaiting_client_count: workItems.filter((item) => item.status === 'For Client Review').length,
   }
 }

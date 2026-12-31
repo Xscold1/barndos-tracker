@@ -1,3 +1,30 @@
+## Workstream visibility on Project Details — 2026-12-31
+
+Implemented locally in `src/pages/ProjectDetailPage.jsx`, awaiting user verification. The Workstreams heading toggles all five rows. Anyone with `admin_pm` starts collapsed. Other roles start expanded. The choice survives in-page data refreshes and resets when opening another project or refreshing the browser. The project summary and activity stay visible. Editing rights are unchanged.
+
+Lint, build, diff checks and 11 focused tests passed. The existing bundle-size warning remains. Headless Chrome with fictional data verified both role defaults, Show/Hide, project reload, activity visibility and a 320 px mobile layout.
+
+## Approved workstream redesign and migration 015 — 2026-12-31
+
+Implemented locally. Awaiting employee walkthrough and database rollout. No hosted database operations or deployment. T15 and T16 are separate tickets.
+
+Lint and production build passed with the existing bundle-size warning. Full JavaScript suite reported 78 passed including five new cases. Two existing failures remain in CSV migration and seed verification. The migration generator imported by the CSV test is absent and the local fictional seed differs from the expected account fixture.
+
+- Project Details now uses stable workstream rows and focused side panels for progress, scheduling, scope, remarks, worknotes, issue history and BP decisions. Client handoffs record external delivery. Planning labels allow early starts. The Dashboard layout and pending definition are unchanged.
+- The Projects list and detail summary surface pending reviews and corrections across BP versions. Required follow-ups block closeout without changing a drawing's status. Excluded work skips BP checks until reactivated. Issued corrections link explicitly to versioned decisions. Archive releases capacity and restore rechecks conflicts and warnings. Project edit versions are independent of workstream activity.
+- Changed Project Details, project and work-item components, project and revision services, workflow models, navigation, test coverage and documentation. The ignore file makes only the new migration, regression script and optional permissions script visible from the previously ignored Supabase directory.
+- PostgreSQL 18 with fictional seed and local Auth stubs passed all 13 SQL validation suites on fresh and upgrade paths. Separate concurrent scheduling and persistence checks passed. The new workflow regression passed again after revoking direct employee table writes. The temporary cluster was removed.
+- Headless Chrome with fictional data covered 320, 375, 768, 1024 and 1440 px. Checked updating progress, scheduling priority, client response, worknote and BP review entry points, and overflow. This was separate from database testing. Hosted PostgREST, real login and live persistence remain unverified.
+- See [README](../README.md) for migration order and permissions cutover. Verify with a disposable project by recording client feedback, issuing a BP, resolving only one of two follow-ups, and restoring an archived job after another employee has taken its reserved position. Confirm project remarks can save after an unrelated workstream edit.
+
+## Project workflow and database review — 2026-12-31
+
+Reviewed the [workflow and database proposal](WORKFLOW_DATABASE_REVIEW.md) against the project brief, migrations 001–014 and client services. Reproduced five workflow cases in disposable PostgreSQL 18 using fictional data. All 12 SQL validation suites and 53 focused JavaScript tests passed. The temporary cluster was removed. No hosted access, app changes or schema changes to the project. Recommendations await PM review. Ticket status is unchanged.
+
+## Project Details workstream UX plan — 2026-12-31
+
+Planning only, awaiting review. [Workstream UX plan](WORKSTREAM_UX_PLAN.md) gives scheduling and progress updates equal prominence and records client handoffs after drawings are sent elsewhere. Reviewed the current controls, workflow rules and service validation. The proposed walkthrough has not been run. No application, dashboard, database or ticket status changes.
+
 ## Requested dashboard and workflow improvements — 2026-12-31
 
 Implemented locally, awaiting user verification. This request refines the existing screens through T14a. T15 and T16 remain unstarted.

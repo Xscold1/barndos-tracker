@@ -1,6 +1,6 @@
 import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
-import { formatDeadline, formatUpdatedAt, nearestDraftingWorkItem, WORKSTREAMS } from '@/features/projects/projectModel'
+import { followups, formatDeadline, formatUpdatedAt, nearestDraftingWorkItem, WORKSTREAMS } from '@/features/projects/projectModel'
 import StatusChip from './StatusChip'
 import DeadlineBadge from '@/components/work-items/DeadlineBadge'
 import ProjectWorkflowSummary from './ProjectWorkflowSummary'
@@ -13,14 +13,14 @@ function ProjectLink({ project, search, query }) {
     (!query.workstream || item.workstream_type === query.workstream) &&
     (!query.status || item.status === query.status) &&
     (!query.priority || item.priority_level === query.priority) &&
-    (!query.needsBpReview || item.bp_review_state === 'Needs Review')
+    (!query.needsBpReview || (followups(item).reviews > 0 || followups(item).changes > 0))
   ) : []
   const labels = unassigned.map(item => {
     const stream = WORKSTREAMS.find(({ type }) => type === item.workstream_type)
     const closed = item.status === 'Done' || item.status === 'Not Needed'
     return closed ? `${stream.shortLabel} (${item.status})` : stream.shortLabel
   })
-  const needsReview = query.needsBpReview && project.work_items.find(item => item.bp_review_state === 'Needs Review')
+  const needsReview = query.needsBpReview && project.work_items.find(item => (followups(item).reviews > 0 || followups(item).changes > 0))
   const awaiting = query.workflow === 'awaiting_client' && project.work_items.find(item => item.status === 'For Client Review')
   const openItem = unassigned.find(item => item.status !== 'Done' && item.status !== 'Not Needed')
   const workstream = query.workstream || openItem?.workstream_type || needsReview?.workstream_type || awaiting?.workstream_type
@@ -44,8 +44,8 @@ function StreamStatus({ project, type }) {
   return (
     <>
       <StatusChip status={item.status} />
-      {item.bp_review_state === 'Needs Review' && (
-        <span className="mt-1 block text-xs font-medium text-amber-800 dark:text-amber-300">Needs BP review</span>
+      {(followups(item).reviews > 0 || followups(item).changes > 0) && (
+        <span className="mt-1 block text-xs font-medium text-amber-800 dark:text-amber-300">{followups(item).reviews ? 'Needs BP review' : 'Changes required'}</span>
       )}
     </>
   )
@@ -93,7 +93,7 @@ export default function ProjectsTable({ projects, search, query }) {
               ))}
               <td className="px-2 py-3"><NextDeadline project={project} /></td>
               <td className="py-3 pr-4 pl-2 text-xs leading-relaxed text-muted-foreground tabular-nums">
-                <time dateTime={project.updated_at}>{formatUpdatedAt(project.updated_at)}</time>
+                <time dateTime={project.last_activity_at ?? project.updated_at}>{formatUpdatedAt(project.last_activity_at ?? project.updated_at)}</time>
               </td>
             </tr>
           ))}
@@ -122,7 +122,7 @@ export default function ProjectsTable({ projects, search, query }) {
               </div>
               <div>
                 <dt className="mb-1 text-muted-foreground">Updated (CT)</dt>
-                <dd><time dateTime={project.updated_at}>{formatUpdatedAt(project.updated_at)}</time></dd>
+                <dd><time dateTime={project.last_activity_at ?? project.updated_at}>{formatUpdatedAt(project.last_activity_at ?? project.updated_at)}</time></dd>
               </div>
             </dl>
           </li>

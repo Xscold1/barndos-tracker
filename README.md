@@ -4,6 +4,15 @@ Internal drafting project tracker built with React, Vite, JavaScript, React Rout
 
 ## Local development
 
+**Database prerequisite for the current Projects UI** — apply [migration 015](supabase/migrations/20261231001500_workstream_flow.sql) once to a development database that already has 001–014. The detail query uses the new `followups` computed field. On a fresh installation apply all migrations in order. The original migration files and local seed are excluded by this repository’s ignore rules. Keep a copy of the baseline schema. Never run the fictional seed against an existing project.
+
+1. In Projects, open a job. Use **Update** for progress and **Schedule** for owner, deadline, daily order and priority. Open the stream name for worknotes, scope, remarks, revision history and corrections. Use **Record sent to client** after sending files externally.
+2. Use **BP follow-ups** to find both unanswered checks and requested changes, including older requests. When recording a revised Kitchen Plan or Takeoffs issue, choose the actual BP basis and check only the changes it addresses. Existing decisions are preserved. Review historical corrections with the PM before treating them as delivered.
+3. Archiving releases capacity. Restore previews competing work. Adjust a conflicting schedule while archived, then retry. A same-day warning without a position conflict can be confirmed.
+4. On an isolated development database, run [workflow regression checks](supabase/tests/validate_workstream_flow.sql) with the fictional seed. After confirming that any external writers use the versioned functions, the [optional permissions cutover](supabase/operations/enforce_workstream_functions.sql) removes direct employee table writes. Run legacy direct-write tests before that cutover. Test the current app again afterward.
+
+The ticket sections below describe the earlier implementation stages. The workflow above supersedes their editor and scheduling instructions.
+
 Use Node.js 22.12+ or a supported newer LTS release (T01 was checked with Node 24).
 
 ```sh
@@ -36,7 +45,7 @@ See [supabase/README.md](supabase/README.md#t04-employee-access-and-onboarding) 
 - The next active deadline includes assigned active drafting work only. It excludes work awaiting client review, Done, and Not Needed, and shows a Tennessee due-today/overdue indicator.
 - **New project** saves through a single transaction that creates the project, all five initial work items and a project-created activity row. Work begins unassigned, without deadlines. Optionally mark irrelevant workstreams **Not Needed**.
 - **Edit project** saves its number, client name and remarks. Duplicate numbers are rejected case-insensitively. Version checks prevent overwriting a teammate's newer project edit.
-- **Archive project** requires confirmation and hides the record from the default active list. Use **Show → Archived projects** or **All projects** to find it and **Restore project** to return it. Workstreams, history, assignments, deadlines and reserved queue positions remain intact.
+- **Archive project** keeps history, assignments, dates and order while releasing reservations. Find the job under **Archived projects** or **All projects** to restore it.
 - Loading, empty, error, retry and missing-project states are included. Success messages appear after server confirmation; failed saves retain form values. Network failures ask you to check the list before retrying because a server commit may have succeeded before the response was lost.
 
 The production services use Supabase exclusively and never fall back to local mocks. The old `mockProjects.js` is an unused historical fixture. Database examples come from `supabase/seed.sql` only when deliberately seeded. T12 searches and paginates on the server; T09 supplies activity history and T11 adds explicit revision issuing/impact review.
@@ -78,7 +87,7 @@ Apply `20261102000800_scheduling.sql` after migrations 001–007 in your develop
 - The same active employee/date/position cannot be reserved by two work items. A failed save identifies the conflicting project number, client, workstream, employee, date and slot; acknowledgement cannot bypass this block.
 - If a changed schedule has other active drafting work due for the employee on that Tennessee date, the first save shows the count and work list without writing anything. Review the list, check the acknowledgement, then choose **Confirm and save**. A change note is optional; whether notes should become mandatory remains a PM decision.
 - Confirmation is bound to the proposed schedule and server workload snapshot. A changed workload requires another review; changing status, assignee, deadline or queue in the form clears acknowledgement. Cancel leaves the saved schedule unchanged.
-- `For Client Review`, `Done` and `Not Needed` reserve no active slots and do not appear in workload warnings. Reopening revalidates conflicts/warnings. Archived projects retain active reservations and appear as archived in workload lists, matching the existing archive-preservation rule.
+- `For Client Review`, `Done`, `Not Needed` and archived jobs reserve no active slots and do not appear in workload warnings. Reopening and restoring revalidate schedules.
 - Metadata-only edits on an unchanged active schedule do not repeat the warning. Independent worknotes still leave scheduling and versions untouched. Schedule changes and acknowledged workload are recorded with the authenticated editor and optional note.
 
 Manual T08 checks (fictional development records):
@@ -114,7 +123,7 @@ See [supabase/README.md](supabase/README.md#t09-activity-history-and-audit-cover
 
 Apply `20261102001000_review_workflow.sql` after migrations 001–009 in development.
 
-- CP/BP panels provide **Send for client review**, **Request revision**, **Resume drafting**, **Mark done** and **Reopen for revision** as appropriate. Each opens the existing editor with a selected status; nothing changes until Save. The ordinary status selector remains available for documented exceptions.
+- CP/BP progress actions include **Record sent to client**, **Client requested changes**, **Client approved** and **Reopen for revision**. Changes take effect on Save. Other statuses remain available for exceptions.
 - Returning CP/BP from For Client Review to Waiting/In Progress/For Review/Revision Requested requires a reason, as does reopening Done/Not Needed work. The common scheduling RPC validates this and records old/new status, editor, time and reason. Direct employee status writes that require a reason must use the RPC/editor; older mutation endpoints cannot bypass it.
 - Client review stays unfinished and excluded from drafter due/overdue. Returning to drafting restores the existing deadline's normal CT indicator and rechecks queue conflicts/workload warnings. CP/BP cycles never reset Kitchen/Takeoffs status, assignee, deadline, revision or BP basis/review fields. Working status changes do not issue revisions or create BP impacts.
 - The list and detail page derive **All required work done** from the complete work-item records on every read. There is no stored project-completed flag. All five workstreams must be initialized, scope must be confirmed, at least one workstream must be required, and every required workstream must be Done. Not Needed and explicitly optional work do not block required completion.
@@ -136,7 +145,7 @@ The formal meaning of Done for Kitchen/Takeoffs and the company-wide Quotation p
 Apply `20261102001100_revision_operations.sql` after 001–010 in development. BP/Kitchen/Takeoffs panels now provide **Issue revision**, immutable issued history, and BP impact review history.
 
 - Saving a working revision label remains separate from issuing. **Issue revision** requires an explicit issued-deliverable confirmation, its own label and an issue note. Labels are unique within each workstream; history cannot be overwritten. This records an already-issued deliverable and sends no drawings or notifications.
-- Issuing BP creates Needs Review records for both Kitchen and Takeoffs, including unassigned/Not Needed work. Their own revisions, drafting statuses, assignments, schedules and existing BP basis remain unchanged. Review Not Required can explicitly dismiss an irrelevant impact.
+- Issuing BP requests review for Kitchen and Takeoffs even if unassigned. Not Needed work receives a Not Required record. Existing drawing revisions, drafting statuses, assignments, schedules and BP bases remain unchanged.
 - **Review BP …** records No Changes Needed / Changes Required / Not Required, notes, authenticated reviewer and CT timestamp. Reviewing the current BP updates the checked-BP label and current review state; reviewing an older impact preserves a newer BP's pending flag. Decisions and changes are audited.
 - No Changes Needed leaves the deliverable's original BP basis intact. After Changes Required, issue the updated Kitchen/Takeoffs revision separately and choose its actual issued BP basis. Issuing does not automatically change drafting status or rewrite a review decision.
 - Issued events and all impact decisions remain visible after refresh. Stale versions, duplicate labels and foreign/non-BP basis selections are rejected. A failed read offers Retry revision history; other project editors remain usable.

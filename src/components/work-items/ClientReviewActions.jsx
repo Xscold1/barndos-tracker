@@ -1,15 +1,15 @@
 import { Button } from '@/components/ui/button'
-import { clientReviewActions } from '@/features/work-items/workflowModel'
+import { progressActions } from '@/features/work-items/workflowModel'
 
-export default function ClientReviewActions({ stream, item, onSelect }) {
-  const actions = clientReviewActions(stream.type, item.status)
-  if (!actions.length) return null
+export default function ClientReviewActions({ stream, item, selected, onSelect }) {
   return (
-    <div className="mt-4 space-y-2" aria-label={`${stream.label} client review actions`}>
-      {item.status === 'For Client Review' && (
-        <p className="text-xs text-muted-foreground">Awaiting client response. Request a revision to return this workstream to drafting.</p>
-      )}
-      <div className="flex flex-wrap gap-2">{actions.map((action) => <Button key={action.status} variant="outline" onClick={() => onSelect(action.status)}>{action.label}</Button>)}</div>
-    </div>
+    <fieldset className="space-y-2">
+      <legend className="mb-2 text-sm font-medium">What happened?</legend>
+      {progressActions(stream.type, item.status).map(action => (
+        <Button key={action.status} variant="outline" aria-pressed={selected === action.status}
+          className="min-h-11 w-full justify-start aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary"
+          onClick={() => onSelect(action.status)}>{action.label}</Button>
+      ))}
+    </fieldset>
   )
 }

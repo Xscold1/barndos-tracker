@@ -11,6 +11,6 @@ export const navigation = [
 export const projectViews = [
   { path: '/projects?unassigned=1', label: 'Unassigned', icon: UserRoundSearch },
   { path: '/projects?workflow=awaiting_client', label: 'Awaiting client', icon: MessagesSquare },
-  { path: '/projects?bp_review=1', label: 'Needs BP review', icon: ScanSearch },
+  { path: '/projects?bp_review=1', label: 'BP follow-ups', icon: ScanSearch },
   { path: '/projects?view=archived', label: 'Archived projects', icon: Archive },
 ]

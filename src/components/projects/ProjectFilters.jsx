@@ -20,7 +20,7 @@ export default function ProjectFilters({ query, onChange, onClear }) {
     ['from', query.dueFrom && `From ${displayDate(query.dueFrom)} (CT)`],
     ['to', query.dueTo && `Through ${displayDate(query.dueTo)} (CT)`],
     ['unassigned', query.unassigned && (query.status ? 'Unassigned work' : 'Unassigned · All statuses')],
-    ['bp_review', query.needsBpReview && 'Needs BP review'],
+    ['bp_review', query.needsBpReview && 'BP reviews or changes'],
   ].filter(([, label]) => label)
 
   const archiveFilter = (
@@ -96,7 +96,7 @@ export default function ProjectFilters({ query, onChange, onClear }) {
           </label>
           <label className="flex min-h-8 items-center gap-2">
             <input id="bp-review-filter" type="checkbox" className="size-4 accent-primary" checked={query.needsBpReview} onChange={(event) => onChange('bp_review', event.target.checked ? '1' : '')} />
-            Needs BP review
+            BP reviews or changes
           </label>
         </div>
       </div>

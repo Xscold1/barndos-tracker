@@ -1,5 +1,7 @@
 # Barndos Project Tracker — Project Context & AI Handoff
 
+**Approved workflow update, 31 December 2026.** The [workflow review](WORKFLOW_DATABASE_REVIEW.md) and [workstream design](WORKSTREAM_UX_PLAN.md) refine this brief. Planned and Ready to schedule are guidance. Client handoffs are recorded after external delivery. Required BP reviews and unresolved corrections prevent closeout, including older outstanding checks. Not Needed work is excluded. Recheck the latest applicable BP when returning to scope. Archive releases schedule capacity and restore revalidates it. Project edit versions are separate from workstream activity.
+
 **Version:** 1.0 · **Updated:** 2026-11-02 · **Status:** Requirements agreed for MVP; implementation not yet assumed.
 
 > **Read this first in every new AI coding session.** This is the product brief and source of truth for the current discussions. See [MVP_REQUIREMENTS.md](./MVP_REQUIREMENTS.md) for acceptance criteria and [DEVELOPMENT_TICKETS.md](./DEVELOPMENT_TICKETS.md) for the implementation sequence. Do not claim a feature is already implemented unless it exists in the repository.

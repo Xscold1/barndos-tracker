@@ -10,10 +10,10 @@ const colors = {
   'Not Needed': 'bg-muted text-muted-foreground',
 }
 
-export default function StatusChip({ status }) {
+export default function StatusChip({ status, label }) {
   return (
     <span className={cn('inline-flex max-w-full rounded-md px-2 py-1 text-xs font-medium', colors[status])}>
-      {status}
+      {label ?? status}
     </span>
   )
 }

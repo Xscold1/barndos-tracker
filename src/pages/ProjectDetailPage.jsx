@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Archive, ArrowLeft, Pencil, RefreshCw } from 'lucide-react'
+import { Archive, ArrowLeft, ChevronDown, Pencil, RefreshCw } from 'lucide-react'
 import { Link, useLocation, useParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import ProjectState from '@/components/projects/ProjectState'
@@ -28,19 +28,21 @@ function returnLink(state, search, roles) {
 
 export default function ProjectDetailPage() {
   const { projectId } = useParams()
+  return <ProjectDetail key={projectId} projectId={projectId} />
+}
+
+function ProjectDetail({ projectId }) {
   const { search, state } = useLocation()
   const { roles } = useAuth()
+  const [showWorkstreams, setShowWorkstreams] = useState(() => !hasAdminRole(roles))
   const back = returnLink(state, search, roles)
   const { data: project, loading, error, reload, companyToday, clockError, refreshCompanyDate } = useProjectData(projectId)
   const [dialog, setDialog] = useState(null)
+  const [lastEdited, setLastEdited] = useState(null)
   const [notice, setNotice] = useState(null)
   const [activityRevision, setActivityRevision] = useState(0)
   const revisions = useRevisionData(projectId)
-  const [expanded, setExpanded] = useState(() => WORKSTREAMS.filter(stream => stream.type === state?.workstream).map(stream => stream.type))
-
-  function toggleStream(type) {
-    setExpanded(current => current.includes(type) ? current.filter(key => key !== type) : [...current, type])
-  }
+  const conceptApproved = project?.work_items.some(item => item.workstream_type === 'cp' && ['Done', 'Not Needed'].includes(item.status))
 
   function saved(result) {
     const message = dialog === 'edit' ? 'Project updated.' : result.archived_at ? 'Project archived.' : 'Project restored.'
@@ -50,6 +52,7 @@ export default function ProjectDetailPage() {
   }
 
   function revisionSaved(stream) {
+    setLastEdited(stream.type)
     setNotice({ message: `${stream.label} revision record saved.` })
     reload()
     revisions.reload()
@@ -83,7 +86,7 @@ export default function ProjectDetailPage() {
               <h1 id="project-detail-title" className="text-2xl font-semibold tracking-tight wrap-anywhere sm:text-3xl">{project.client_name}</h1>
               <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted-foreground">
                 <span className="font-medium wrap-anywhere text-foreground">{project.project_no}</span>
-                <span>Updated {formatUpdatedAt(project.updated_at)}</span>
+                <span>Updated {formatUpdatedAt(project.last_activity_at ?? project.updated_at)}</span>
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -98,26 +101,36 @@ export default function ProjectDetailPage() {
           </div>
           {project.archived_at && <p className="mt-3 text-sm font-medium">Archived {formatUpdatedAt(project.archived_at)}. Workstreams and history are retained.</p>}
           {project.notes && <p className="mt-3 text-sm leading-6 wrap-anywhere whitespace-pre-wrap text-muted-foreground">{project.notes}</p>}
-          <ProjectWorkflowSummary workflow={project.workflow} />
+          {project.needsWorkflowUpgrade
+            ? <p role="alert" className="mt-4 text-sm text-amber-800 dark:text-amber-300">Database update 015 is pending. BP follow-ups may be incomplete and archived jobs still reserve their schedules. Check with your project manager before closing or archiving work.</p>
+            : <ProjectWorkflowSummary workflow={project.workflow} />}
 
-          <div className="mt-6 mb-3 flex items-center justify-between gap-3">
-            <h2 className="text-lg font-semibold tracking-tight">Workstreams</h2>
-            <Button variant="ghost" className="text-primary" onClick={() => setExpanded(expanded.length ? [] : WORKSTREAMS.map(stream => stream.type))}>
-              {expanded.length ? 'Collapse all' : 'Expand all'}
-            </Button>
-          </div>
-          {revisions.loading && <p role="status" className="mb-4 text-sm text-muted-foreground">Loading revision history…</p>}
-          {revisions.error && <div role="alert" className="mb-4 rounded-md border p-3 text-sm">{revisions.error}<Button variant="outline" className="mt-2 block" onClick={revisions.reload}>Retry revision history</Button></div>}
-          <div className="@container divide-y rounded-xl border bg-card">
-            <div aria-hidden="true" className="hidden grid-cols-[1.2fr_1.3fr_1.2fr_1.2fr_0.8fr_1rem] gap-3 rounded-t-xl bg-muted/60 px-5 py-3 text-xs font-medium text-muted-foreground @min-[44rem]:grid">
-              <span>Workstream</span><span>Status</span><span>Assigned to</span><span>Deadline (CT)</span><span>Revision</span>
+          <h2 className="mt-6">
+            <button type="button" aria-expanded={showWorkstreams} aria-controls="project-workstreams"
+              onClick={() => setShowWorkstreams(visible => !visible)}
+              className="flex min-h-11 w-full items-center justify-between gap-3 rounded-md text-left focus-visible:outline-2 focus-visible:outline-ring">
+              <span className="text-lg font-semibold tracking-tight">Workstreams</span>
+              <span className="inline-flex items-center gap-1 text-sm font-medium text-primary">
+                {showWorkstreams ? 'Hide' : 'Show'}
+                <ChevronDown aria-hidden="true" className={`size-4 ${showWorkstreams ? 'rotate-180' : ''}`} />
+              </span>
+            </button>
+          </h2>
+          <div id="project-workstreams" hidden={!showWorkstreams}>
+            <p className="mb-3 text-xs text-muted-foreground">Deadlines in Tennessee time (CT)</p>
+            {revisions.loading && <p role="status" className="mb-4 text-sm text-muted-foreground">Loading revision history…</p>}
+            {revisions.error && <div role="alert" className="mb-4 rounded-md border p-3 text-sm">{revisions.error}<Button variant="outline" className="mt-2 block" onClick={revisions.reload}>Retry revision history</Button></div>}
+            <div className="@container divide-y rounded-xl border bg-card">
+              <div aria-hidden="true" className="hidden grid-cols-[1.2fr_1fr_1fr_1fr_0.64fr_15rem] gap-3 bg-muted/60 px-4 py-3 text-xs font-medium text-muted-foreground @min-[58rem]:grid">
+                <span>Workstream</span><span>Status</span><span>Assigned to</span><span>Deadline (CT)</span><span>Priority</span><span className="text-right">Actions</span>
+              </div>
+              {WORKSTREAMS.map(stream => (
+                <WorkstreamPanel key={stream.type} stream={stream} item={project.work_items.find(item => item.workstream_type === stream.type)}
+                  selected={(lastEdited ?? state?.workstream) === stream.type} conceptApproved={conceptApproved} projectName={project.client_name}
+                  revisions={revisions} onRevisionSaved={() => revisionSaved(stream)} onWorknoteAdded={worknoteAdded}
+                  onUpdated={refreshed => { setLastEdited(stream.type); setNotice({ message: refreshed ? 'Saved project reloaded.' : `${stream.label} updated.` }); reload(); revisions.reload() }} />
+              ))}
             </div>
-            {WORKSTREAMS.map(stream => (
-              <WorkstreamPanel key={stream.type} stream={stream} item={project.work_items.find(item => item.workstream_type === stream.type)}
-                open={expanded.includes(stream.type)} onToggle={() => toggleStream(stream.type)}
-                revisions={revisions} onRevisionSaved={() => revisionSaved(stream)} onWorknoteAdded={worknoteAdded}
-                onUpdated={() => { setNotice({ message: `${stream.label} updated.` }); reload() }} />
-            ))}
           </div>
           <ActivityTimeline key={project.id} projectId={project.id} revision={activityRevision} />
           {dialog === 'edit' && <ProjectFormDialog project={project} onSaved={saved} onClose={() => setDialog(null)} />}

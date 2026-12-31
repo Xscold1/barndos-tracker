@@ -18,6 +18,8 @@ export default function ProjectWorkflowSummary({ workflow, compact = false }) {
           value={done} max={required} aria-label="Required workstreams done" />
       )}
       <span className={cn(workflow.all_required_done && 'font-medium text-primary')}>{label}</span>
+      {workflow.review_count > 0 && <span className="font-medium text-amber-800 dark:text-amber-300">BP reviews pending · {workflow.review_count}</span>}
+      {workflow.change_count > 0 && <span className="font-medium text-rose-700 dark:text-rose-300">Changes required · {workflow.change_count}</span>}
       {waiting > 0 && <span className="font-medium text-amber-800 dark:text-amber-300">{waiting} awaiting client</span>}
       {!compact && workflow.scope_unknown_count > 0 && <span>Confirm whether Quotation is required.</span>}
     </div>

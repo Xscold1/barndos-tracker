@@ -16,7 +16,16 @@ dist-ssr
 !.env.example
 supabase/.temp/
 supabase/.branches/
-supabase
+supabase/*
+!supabase/migrations/
+supabase/migrations/*
+!supabase/migrations/20261231001500_workstream_flow.sql
+!supabase/tests/
+supabase/tests/*
+!supabase/tests/validate_workstream_flow.sql
+!supabase/operations/
+supabase/operations/*
+!supabase/operations/enforce_workstream_functions.sql
 
 # Editor directories and files
 .vscode/*
@@ -28,4 +37,3 @@ supabase
 *.njsproj
 *.sln
 *.sw?
-
